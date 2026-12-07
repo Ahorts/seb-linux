@@ -189,6 +189,7 @@ set(SEB_SOURCES
     src/ui/seb_taskbar.cpp
     src/seb_session.cpp
     src/security/security_service.cpp
+    src/security/kiosk_environment.cpp
     src/security/session_integrity_store.cpp
     src/server/parser.cpp
     src/server/sanitizer.cpp
@@ -406,6 +407,7 @@ set(SEB_HEADERS
     src/ui/seb_taskbar.h
     src/seb_session.h
     src/security/security_service.h
+    src/security/kiosk_environment.h
     src/security/session_integrity_store.h
     src/server/contracts/server_response.h
     src/server/data/api.h
@@ -458,6 +460,14 @@ if(SEB_HAS_WEBKITGTK)
     target_compile_options(safe-exam-browser PRIVATE ${WEBKITGTK_CFLAGS_OTHER})
     target_link_libraries(safe-exam-browser PRIVATE ${WEBKITGTK_LIBRARIES})
 endif()
+
+# Wayland client: used to identify the compositor for the Linux kiosk mode.
+pkg_check_modules(WAYLAND_CLIENT REQUIRED wayland-client)
+set(SEB_KIOSK_COMPOSITOR_PATH "/usr/lib/safe-exam-browser/seb-kiosk" CACHE STRING
+    "Absolute, root-owned path of the hardened seb-kiosk compositor")
+target_compile_definitions(safe-exam-browser PRIVATE SEB_KIOSK_COMPOSITOR_PATH="${SEB_KIOSK_COMPOSITOR_PATH}")
+target_include_directories(safe-exam-browser PRIVATE ${WAYLAND_CLIENT_INCLUDE_DIRS})
+target_link_libraries(safe-exam-browser PRIVATE ${WAYLAND_CLIENT_LIBRARIES})
 
 target_include_directories(safe-exam-browser PRIVATE ${LIBSECRET_INCLUDE_DIRS})
 target_link_directories(safe-exam-browser PRIVATE ${LIBSECRET_LIBRARY_DIRS})

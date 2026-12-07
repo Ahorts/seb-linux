@@ -1,4 +1,5 @@
 #include "security_service.h"
+#include "kiosk_environment.h"
 
 #include <QFile>
 #include <QDir>
@@ -114,8 +115,22 @@ bool SecurityService::validateSettings(const seb::settings::AppSettings &setting
     if (isDebuggerAttached()) return reject(error, QStringLiteral("A debugger is attached to Safe Exam Browser."));
     if (settings.Security.VirtualMachinePolicy == seb::settings::security::VirtualMachinePolicy::Deny && isVirtualMachine())
         return reject(error, QStringLiteral("This exam does not permit virtual machines."));
-    if (settings.Security.VerifyCursorConfiguration)
-        return reject(error, QStringLiteral("This exam requires cursor integrity verification, which is unavailable on Linux."));
+    // Kiosk mode, screen capture prevention and cursor verification are only
+    // provided inside the hardened seb-kiosk compositor (see kiosk_environment.h).
+    const bool kioskRequired = settings.Security.KioskMode != seb::settings::security::KioskMode::None ||
+        !settings.Security.AllowWindowCapture || settings.Security.VerifyCursorConfiguration;
+    if (kioskRequired) {
+        const auto kiosk = verifyKioskEnvironment();
+        if (!kiosk.verified) {
+            QStringList required;
+            if (settings.Security.KioskMode != seb::settings::security::KioskMode::None) required << QStringLiteral("kiosk mode");
+            if (!settings.Security.AllowWindowCapture) required << QStringLiteral("screen capture prevention");
+            if (settings.Security.VerifyCursorConfiguration) required << QStringLiteral("cursor verification");
+            return reject(error, QStringLiteral("This exam requires %1, which the Linux client only provides inside the "
+                                                "Safe Exam Browser kiosk session.\n\n%2\n\n(%3)")
+                                     .arg(required.join(QStringLiteral(", ")), kioskLaunchHint(), kiosk.reason));
+        }
+    }
     if (!settings.Service.IgnoreService && settings.Service.Policy == seb::settings::service::ServicePolicy::Mandatory)
         return reject(error, QStringLiteral("This exam requires a privileged SEB service, which is unavailable on Linux."));
     if (!settings.Service.IgnoreService && settings.Service.Policy == seb::settings::service::ServicePolicy::Optional &&
@@ -125,10 +140,6 @@ bool SecurityService::validateSettings(const seb::settings::AppSettings &setting
          settings.Service.DisableSignout || settings.Service.DisableTaskManager || settings.Service.DisableVmwareOverlay ||
          settings.Service.DisableWindowsUpdate || settings.Service.SetVmwareConfiguration))
         return reject(error, QStringLiteral("This exam requests privileged system restrictions that the Linux client cannot apply or restore."));
-    if (settings.Security.KioskMode != seb::settings::security::KioskMode::None)
-        return reject(error, QStringLiteral("This exam requires Windows kiosk mode. Linux cannot create an isolated desktop or disable and restore the desktop shell, so the exam cannot start securely."));
-    if (!settings.Security.AllowWindowCapture)
-        return reject(error, QStringLiteral("This exam prohibits screen capture or sharing. Linux desktop environments do not provide a portable SEB control to enforce this setting."));
     if (settings.Security.DisableSessionChangeLockScreen)
         return reject(error, QStringLiteral("This exam requires control of the session-change lock screen, which is unavailable on Linux."));
     if ((settings.Display.AlwaysOn || settings.System.AlwaysOn) &&

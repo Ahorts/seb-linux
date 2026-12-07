@@ -44,6 +44,12 @@ QString KeyGenerator::calculateConfigurationKeyHash(const QString &configuration
     return hashBytes((urlWithoutFragment(url) + configurationKey).toUtf8());
 }
 
+QString KeyGenerator::browserExamKey(const QString &configurationKey, const QByteArray &salt)
+{
+    QMutexLocker locker(&mutex_);
+    return browserExamKey_.isEmpty() ? computeBrowserExamKey(configurationKey, salt) : browserExamKey_;
+}
+
 void KeyGenerator::useCustomBrowserExamKey(const QString &browserExamKey)
 {
     if (!browserExamKey.isEmpty()) {

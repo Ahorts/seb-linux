@@ -3,6 +3,7 @@
 #include "json.h"
 
 #include <QCryptographicHash>
+#include <QDebug>
 
 namespace {
 
@@ -48,6 +49,9 @@ void DataProcessor::calculateConfigurationKey(const QVariantMap &data, seb::sett
     const QByteArray serialized = Json::serialize(data);
     const QByteArray hash = QCryptographicHash::hash(serialized, QCryptographicHash::Sha256);
     settings.Browser.ConfigurationKey = QString::fromLatin1(hash.toHex());
+    // The Config Key is not secret (LMS administrators see it); logging it lets
+    // users compare it with the value their LMS expects.
+    qInfo().noquote() << "SEB Config Key:" << settings.Browser.ConfigurationKey;
 }
 
 void DataProcessor::initializeBrowserHomeFunctionality(seb::settings::AppSettings &settings) const

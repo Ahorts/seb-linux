@@ -20,6 +20,8 @@ public:
     QString calculateBrowserExamKeyHash(const QString &configurationKey, const QByteArray &salt, const QString &url) override;
     QString calculateConfigurationKeyHash(const QString &configurationKey, const QString &url) override;
     void useCustomBrowserExamKey(const QString &browserExamKey) override;
+    // The Browser Exam Key this client sends for a configuration (not hashed with a URL).
+    QString browserExamKey(const QString &configurationKey, const QByteArray &salt);
 
 private:
     QString computeBrowserExamKey(const QString &configurationKey, const QByteArray &salt);

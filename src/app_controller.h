@@ -37,6 +37,9 @@ public:
 
     void shutdown();
     bool launch(const QString &resource, QString *error);
+    // Loads an exam configuration and reports the keys this client sends for it,
+    // so an LMS administrator can allow this client. Does not start the exam.
+    bool printKeys(const QString &resource, QString *output, QString *error);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

@@ -6,6 +6,12 @@
 #include "browser/contracts/i_engine_provider.h"
 #include "browser/contracts/i_webprofile.h"
 #include "configuration/cryptography/hash_algorithm.h"
+#include "configuration/cryptography/key_generator.h"
+#include <QEventLoop>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QNetworkAccessManager>
+#include <QTemporaryFile>
 #include "runtime/version_restriction_validator.h"
 #include "server/data/exam.h"
 #include "server/server_proxy.h"
@@ -598,6 +604,73 @@ bool AppController::initializeServerSession(
     serverWorkflowActive_ = false;
     if ((!success || settings.SessionMode != SessionMode::Server) && serverProxy_) serverProxy_.reset();
     return success;
+}
+
+bool AppController::printKeys(const QString &resource, QString *output, QString *error)
+{
+    sessionConfiguration_ = repository_.initializeSessionConfiguration();
+    const QUrl target = resource.trimmed().isEmpty() ? QUrl() : resourceUrl(resource);
+    if (!target.isValid() || target.isEmpty()) {
+        if (error) *error = QStringLiteral("Specify the exam configuration (.seb file or seb:// / sebs:// link).");
+        return false;
+    }
+    // Links are normally downloaded by the exam browser; fetch them directly here.
+    QUrl source = target;
+    QTemporaryFile downloaded(QDir::tempPath() + QStringLiteral("/seb-print-keys-XXXXXX.seb"));
+    if (!target.isLocalFile()) {
+        QUrl url = target;
+        if (url.scheme() == QStringLiteral("sebs")) url.setScheme(QStringLiteral("https"));
+        else if (url.scheme() == QStringLiteral("seb")) url.setScheme(QStringLiteral("http"));
+        if (!url.scheme().startsWith(QStringLiteral("http"))) {
+            if (error) *error = QStringLiteral("Unsupported exam configuration link: %1").arg(target.toString());
+            return false;
+        }
+        QNetworkAccessManager network;
+        QNetworkRequest request(url);
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+        QNetworkReply *reply = network.get(request);
+        QEventLoop loop;
+        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        QTimer::singleShot(30000, &loop, &QEventLoop::quit);
+        loop.exec();
+        const QByteArray body = reply->isFinished() && reply->error() == QNetworkReply::NoError ? reply->readAll() : QByteArray();
+        const QString networkError = reply->isFinished() ? reply->errorString() : QStringLiteral("timed out");
+        reply->deleteLater();
+        if (body.isEmpty() || !downloaded.open() || downloaded.write(body) != body.size() || !downloaded.flush()) {
+            if (error) *error = QStringLiteral("The exam configuration could not be downloaded from %1 (%2).")
+                                    .arg(url.toString(), networkError);
+            return false;
+        }
+        source = QUrl::fromLocalFile(downloaded.fileName());
+    }
+
+    seb::settings::AppSettings settings;
+    seb::configuration::contracts::cryptography::PasswordParameters password;
+    seb::configuration::contracts::LoadStatus status;
+    bool aborted = false;
+    if (!loadSettingsWithPassword(source, settings, password, QString(), false, status, aborted) ||
+        status != seb::configuration::contracts::LoadStatus::Success || settings.Browser.ConfigurationKey.isEmpty()) {
+        if (error) *error = aborted ? QStringLiteral("Password entry was cancelled.")
+                                    : QStringLiteral("The exam configuration could not be loaded: %1").arg(loadStatusMessage(status));
+        return false;
+    }
+    seb::configuration::cryptography::KeyGenerator generator(sessionConfiguration_.appConfig);
+    if (!settings.Browser.CustomBrowserExamKey.isEmpty())
+        generator.useCustomBrowserExamKey(settings.Browser.CustomBrowserExamKey);
+    const QString browserExamKey =
+        generator.browserExamKey(settings.Browser.ConfigurationKey, settings.Browser.BrowserExamKeySalt);
+    if (output) {
+        *output = QStringLiteral(
+            "Safe Exam Browser for Linux %1\n"
+            "Exam configuration: %2\n\n"
+            "Config Key:       %3\n"
+            "Browser Exam Key: %4\n\n"
+            "The Browser Exam Key identifies this exact build of Safe Exam Browser for Linux together with\n"
+            "this exam configuration. It changes whenever the application or the configuration changes.\n")
+            .arg(sessionConfiguration_.appConfig.programBuildVersion, target.toString(),
+                 settings.Browser.ConfigurationKey, browserExamKey);
+    }
+    return true;
 }
 
 bool AppController::launch(const QString &resource, QString *error)

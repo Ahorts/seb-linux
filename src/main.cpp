@@ -69,6 +69,10 @@ int main(int argc, char *argv[])
         QStringLiteral("Load settings from a JSON file or an unencrypted XML plist .seb file."),
         QStringLiteral("file")));
 
+    parser.addOption(QCommandLineOption(
+        QStringList{QStringLiteral("print-keys")},
+        QStringLiteral("Print the Config Key and Browser Exam Key for the given exam configuration and exit.")));
+
     parser.addPositionalArgument(
         QStringLiteral("resource"),
         QStringLiteral("Open a local .seb file, remote .seb URL, or seb:// / sebs:// resource."));
@@ -86,6 +90,17 @@ int main(int argc, char *argv[])
     const QString resource = parser.isSet("config")
         ? parser.value("config")
         : (parser.positionalArguments().isEmpty() ? QString() : parser.positionalArguments().constFirst());
+    if (parser.isSet(QStringLiteral("print-keys"))) {
+        AppController keysController;
+        QString output;
+        QString keysError;
+        if (!keysController.printKeys(resource, &output, &keysError)) {
+            err << keysError << Qt::endl;
+            return 1;
+        }
+        QTextStream(stdout) << output;
+        return 0;
+    }
 
     AppController controller;
     QString launchError;

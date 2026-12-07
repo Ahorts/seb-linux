@@ -159,6 +159,7 @@ bool SecurityService::configure(const seb::settings::AppSettings &settings, QStr
     applications_ = settings.Applications;
     alwaysOnRequired_ = display_.AlwaysOn || settings.System.AlwaysOn;
     violationReported_ = false;
+    setKioskWindowCaptureAllowed(settings.Security.AllowWindowCapture || settings.Proctoring.Enabled);
     if (alwaysOnRequired_) {
         const QString executable = QStandardPaths::findExecutable(QStringLiteral("systemd-inhibit"));
         if (executable.isEmpty()) return reject(error, QStringLiteral("Unable to keep the Linux session awake because systemd-inhibit is unavailable."));

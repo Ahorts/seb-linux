@@ -24,10 +24,18 @@ QString kioskCompositorPath();
 // cursor verification:
 //   - seb-kiosk runs on its own VT with VT switching disabled,
 //   - it only accepts SEB and its child processes as clients,
-//   - it exposes no screen capture, input injection or window management
-//     protocols, and
+//   - it exposes no input injection or window management protocols, and
+//     screen capture only to its screen-sharing portal, with SEB's windows
+//     left out unless the exam allows window capture, and
 //   - it forces the system default cursor theme from /usr/share/icons.
 KioskVerification verifyKioskEnvironment();
+
+// Tells the kiosk compositor whether screen capture (getDisplayMedia of the
+// entire screen) may show SEB's windows. Like the Windows client's window guard,
+// the kiosk leaves SEB out of the capture unless the exam allows window capture
+// ("allowScreenSharing") or uses SEB's own screen proctoring. Does nothing
+// outside the kiosk session.
+void setKioskWindowCaptureAllowed(bool allowed);
 
 // Command a user has to run on a text console to start an exam in kiosk mode.
 QString kioskLaunchHint();

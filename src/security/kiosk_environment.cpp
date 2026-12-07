@@ -1,4 +1,5 @@
 #include "kiosk_environment.h"
+#include <QDebug>
 
 #include <QFile>
 #include <QFileInfo>
@@ -105,6 +106,21 @@ bool isTraced(pid_t pid)
 QString kioskCompositorPath()
 {
     return QStringLiteral(SEB_KIOSK_COMPOSITOR_PATH);
+}
+
+void setKioskWindowCaptureAllowed(bool allowed)
+{
+    if (qEnvironmentVariable("XDG_CURRENT_DESKTOP") != QLatin1String("sebkiosk")) return;
+    const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    const QString display = qEnvironmentVariable("WAYLAND_DISPLAY");
+    if (runtime.isEmpty() || display.isEmpty() || display.contains(QLatin1Char('/'))) return;
+    QFile marker(QStringLiteral("%1/seb-kiosk-%2.allow-window-capture").arg(runtime, display));
+    if (allowed) {
+        if (marker.open(QIODevice::WriteOnly)) marker.close();
+    } else if (marker.exists()) {
+        marker.remove();
+    }
+    qInfo() << "Kiosk screen capture" << (allowed ? "shows SEB windows" : "leaves SEB windows out (window guard)");
 }
 
 QString kioskLaunchHint()

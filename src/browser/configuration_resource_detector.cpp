@@ -10,7 +10,7 @@ bool ConfigurationResourceDetector::isConfigurationResource(
     const bool fileNameMatch = suggestedFileName.endsWith(QStringLiteral(".seb"), Qt::CaseInsensitive);
     const bool pathMatch = url.path(QUrl::FullyDecoded).endsWith(QStringLiteral(".seb"), Qt::CaseInsensitive);
     const bool mimeMatch = mimeType.trimmed().compare(QStringLiteral("application/seb"), Qt::CaseInsensitive) == 0;
-    const bool dataMatch = url.toString(QUrl::FullyDecoded).contains(
+    const bool dataMatch = url.toString(QUrl::FullyEncoded).contains(
         QStringLiteral("application/seb"), Qt::CaseInsensitive);
 
     return fileNameMatch || pathMatch || mimeMatch || dataMatch;

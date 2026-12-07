@@ -14,7 +14,9 @@ bool RegexRule::isValid() const
 
 bool RegexRule::isMatch(const QUrl &url) const
 {
-    return expression_.match(url.toString(QUrl::FullyDecoded)).hasMatch();
+    // Like the Windows client, match against the complete (encoded) URL. QUrl refuses
+    // to build a full URL with FullyDecoded and returns an empty string instead.
+    return expression_.match(url.toString(QUrl::FullyEncoded)).hasMatch();
 }
 
 }  // namespace seb::browser::filters::rules

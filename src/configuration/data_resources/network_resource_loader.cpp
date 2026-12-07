@@ -21,8 +21,14 @@ bool NetworkResourceLoader::canLoad(const QUrl &resource) const
 
 contracts::LoadStatus NetworkResourceLoader::tryLoad(const QUrl &resource, QByteArray &data) const
 {
+    // Like the official clients, fetch seb:// and sebs:// links over http(s).
+    QUrl url = resource;
+    if (url.scheme() == appConfig_.sebUriSchemeSecure) url.setScheme(QStringLiteral("https"));
+    else if (url.scheme() == appConfig_.sebUriScheme) url.setScheme(QStringLiteral("http"));
+
     QNetworkAccessManager manager;
-    QNetworkRequest request(resource);
+    QNetworkRequest request(url);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     auto *reply = manager.get(request);
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);

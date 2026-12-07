@@ -4,6 +4,7 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QIcon>
+#include <QMessageBox>
 #include <QTextStream>
 #include <QProcess>
 #include <cstdio>
@@ -105,10 +106,17 @@ int main(int argc, char *argv[])
     AppController controller;
     QString launchError;
     if (!controller.launch(resource, &launchError)) {
+        const bool success = launchError == QStringLiteral("Client configuration saved successfully.");
         if (!launchError.isEmpty()) {
             err << launchError << Qt::endl;
+            // When launched from a seb:// link or a file manager there is no terminal,
+            // so also show the reason in a dialog instead of silently exiting.
+            if (success)
+                QMessageBox::information(nullptr, QStringLiteral("Safe Exam Browser"), launchError);
+            else
+                QMessageBox::critical(nullptr, QStringLiteral("Safe Exam Browser"), launchError);
         }
-        return launchError == QStringLiteral("Client configuration saved successfully.") ? 0 : 1;
+        return success ? 0 : 1;
     }
 
     return app.exec();

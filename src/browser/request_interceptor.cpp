@@ -1,5 +1,6 @@
 #include "request_interceptor.h"
 
+#include <QDebug>
 #include <QUrl>
 
 namespace seb::browser {
@@ -27,6 +28,8 @@ void RequestInterceptor::interceptRequest(contracts::IRequest &request)
 
     const FilterDecision decision = filter_.evaluate(requestUrl, request.resourceType());
     if (decision == FilterDecision::Block) {
+        qWarning().noquote() << "SEB URL filter blocked request:" << requestUrl.toString(QUrl::FullyEncoded)
+                             << "(resource type" << static_cast<int>(request.resourceType()) << ")";
         request.block(true);
         return;
     }

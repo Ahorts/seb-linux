@@ -67,6 +67,9 @@ void BrowserDataMapper::map(const QString &key, const QVariant &value, seb::sett
     else if (key == keys::Browser::DownloadPdfFiles) browser.AllowPdfReader = !boolean(value, !browser.AllowPdfReader);
     else if (key == keys::Browser::AllowDeveloperConsole) { browser.MainWindow.AllowDeveloperConsole = boolean(value, browser.MainWindow.AllowDeveloperConsole); browser.AdditionalWindow.AllowDeveloperConsole = browser.MainWindow.AllowDeveloperConsole; }
     else if (key == keys::Browser::AllowPdfReaderToolbar) browser.AllowPdfReaderToolbar = boolean(value, browser.AllowPdfReaderToolbar);
+    else if (key == keys::Browser::MediaCaptureCamera) browser.AllowVideoCapture = boolean(value, browser.AllowVideoCapture);
+    else if (key == keys::Browser::MediaCaptureMicrophone) browser.AllowAudioCapture = boolean(value, browser.AllowAudioCapture);
+    else if (key == keys::Browser::MediaCaptureScreen) browser.AllowScreenCapture = boolean(value, browser.AllowScreenCapture);
     else if (key == keys::Browser::AllowPrint) browser.AllowPrint = boolean(value, browser.AllowPrint);
     else if (key == keys::Browser::AllowSpellChecking) browser.AllowSpellChecking = boolean(value, browser.AllowSpellChecking);
     else if (key == keys::Browser::AllowUploads) browser.AllowUploads = boolean(value, browser.AllowUploads);

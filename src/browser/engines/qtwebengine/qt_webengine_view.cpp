@@ -15,6 +15,7 @@
 #include <QWebEngineView>
 #include <QWebEngineHistory>
 #include <QWebEngineNewWindowRequest>
+#include <QWebEngineFullScreenRequest>
 #include <QWebEngineScript>
 #include <QWebEngineScriptCollection>
 #include <QAuthenticator>
@@ -27,6 +28,11 @@
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QWebEngineSettings>
+#include <QtWebEngineCoreVersion>
+#if QTWEBENGINECORE_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+#include <QWebEnginePermission>
+#include <QWebEngineDesktopMediaRequest>
+#endif
 #include <QPrintDialog>
 #include <QPrinter>
 #include <QPointer>
@@ -186,6 +192,60 @@ QtWebEngineWebView::QtWebEngineWebView(QtWebEngineProfile *profile, QWidget *par
 
     connect(page, &QWebEnginePage::proxyAuthenticationRequired,
             this, &QtWebEngineWebView::proxyAuthenticationRequired);
+
+    // Element fullscreen (requestFullscreen()). The exam window already fills the
+    // screen, so the page's element simply fills the browser view.
+    connect(page, &QWebEnginePage::fullScreenRequested, this, [](QWebEngineFullScreenRequest request) {
+        qInfo() << (request.toggleOn() ? "Entering" : "Leaving") << "page fullscreen for" << request.origin().toString();
+        request.accept();
+    });
+
+    // Camera / microphone / screen capture (e.g. LMS webcam and screen proctoring).
+    // Matches the official Windows client, which runs CEF with "enable-media-stream",
+    // "enable-usermedia-screen-capturing" and "use-fake-ui-for-media-stream", i.e. it
+    // grants capture without a prompt and shares the entire screen. The exam
+    // configuration can switch each kind off (browserMediaCapture*). Everything else
+    // (geolocation, notifications, ...) stays denied.
+#if QTWEBENGINECORE_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    connect(page, &QWebEnginePage::permissionRequested, this, [this](QWebEnginePermission permission) {
+        using Type = QWebEnginePermission::PermissionType;
+        bool grant = false;
+        switch (permission.permissionType()) {
+        case Type::MediaAudioCapture: grant = settings_.AllowAudioCapture; break;
+        case Type::MediaVideoCapture: grant = settings_.AllowVideoCapture; break;
+        case Type::MediaAudioVideoCapture: grant = settings_.AllowAudioCapture && settings_.AllowVideoCapture; break;
+        case Type::DesktopVideoCapture: grant = settings_.AllowScreenCapture; break;
+        case Type::DesktopAudioVideoCapture: grant = settings_.AllowScreenCapture; break;
+        default: break;
+        }
+        qInfo() << (grant ? "Granting" : "Denying") << "permission" << permission.permissionType()
+                << "for" << permission.origin().toString();
+        grant ? permission.grant() : permission.deny();
+    });
+    // getDisplayMedia(): share the entire (only) screen without a picker, like the Windows client.
+    connect(page, &QWebEnginePage::desktopMediaRequested, this, [this](const QWebEngineDesktopMediaRequest &request) {
+        auto *screens = request.screensModel();
+        if (!settings_.AllowScreenCapture || !screens || screens->rowCount() < 1) {
+            qInfo() << "Denying screen sharing request (allowed:" << settings_.AllowScreenCapture << ")";
+            request.cancel();
+            return;
+        }
+        qInfo() << "Sharing screen" << screens->data(screens->index(0, 0)).toString();
+        request.selectScreen(screens->index(0, 0));
+    });
+#else
+    connect(page, &QWebEnginePage::featurePermissionRequested, this,
+            [page](const QUrl &origin, QWebEnginePage::Feature feature) {
+        const bool media = feature == QWebEnginePage::MediaAudioCapture
+            || feature == QWebEnginePage::MediaVideoCapture
+            || feature == QWebEnginePage::MediaAudioVideoCapture;
+        qInfo() << (media ? "Granting" : "Denying") << "feature permission" << feature
+                << "for" << origin.toString();
+        page->setFeaturePermission(origin, feature,
+            media ? QWebEnginePage::PermissionGrantedByUser
+                  : QWebEnginePage::PermissionDeniedByUser);
+    });
+#endif
 }
 
 QtWebEngineWebView::~QtWebEngineWebView()
@@ -230,6 +290,8 @@ void QtWebEngineWebView::configureBrowser(
                          settings.PopupPolicy != seb::settings::browser::PopupPolicy::Block);
     native->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, clipboardPolicy_ == seb::settings::security::ClipboardPolicy::Allow);
     native->setAttribute(QWebEngineSettings::JavascriptCanPaste, clipboardPolicy_ == seb::settings::security::ClipboardPolicy::Allow);
+    native->setAttribute(QWebEngineSettings::FullScreenSupportEnabled, true);
+    native->setAttribute(QWebEngineSettings::ScreenCaptureEnabled, settings.AllowScreenCapture);
     native->setAttribute(QWebEngineSettings::LocalContentCanAccessFileUrls, false);
     native->setAttribute(QWebEngineSettings::LocalContentCanAccessRemoteUrls, false);
     native->setUnknownUrlSchemePolicy(QWebEngineSettings::DisallowUnknownUrlSchemes);

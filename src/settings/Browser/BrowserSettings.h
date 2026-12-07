@@ -13,6 +13,11 @@ namespace seb::settings::browser {
 struct BrowserSettings
 {
     WindowSettings AdditionalWindow;
+    // Media capture through getUserMedia / getDisplayMedia (browserMediaCapture*).
+    // The Windows client always allows these, so default to allowed.
+    bool AllowAudioCapture = true;
+    bool AllowVideoCapture = true;
+    bool AllowScreenCapture = true;
     bool AllowConfigurationDownloads = true;
     bool AllowCustomDownAndUploadLocation = false;
     bool AllowDownloads = true;

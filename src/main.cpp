@@ -4,7 +4,9 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QIcon>
+#include <QFileInfo>
 #include <QMessageBox>
+#include <QSaveFile>
 #include <QTextStream>
 #include <QProcess>
 #include <cstdio>
@@ -45,6 +47,22 @@ bool validateEngineEnvironment(int argc, char *argv[])
     return true;
 }
 
+}
+
+// Remember the exam the user last tried to open, so that "seb-kiosk" started
+// on a text console can open it without retyping the link.
+static void rememberLastResource(const QString &resource)
+{
+    const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (resource.isEmpty() || runtime.isEmpty()) return;
+    QString value = resource;
+    const QFileInfo local(resource);
+    if (!resource.contains(QStringLiteral("://")) && local.exists()) value = local.absoluteFilePath();
+    QSaveFile file(runtime + QStringLiteral("/seb-linux-last-resource"));
+    if (!file.open(QIODevice::WriteOnly)) return;
+    file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    file.write(value.toUtf8() + '\n');
+    file.commit();
 }
 
 int main(int argc, char *argv[])
@@ -102,6 +120,8 @@ int main(int argc, char *argv[])
         QTextStream(stdout) << output;
         return 0;
     }
+
+    rememberLastResource(resource);
 
     AppController controller;
     QString launchError;

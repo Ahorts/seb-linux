@@ -1,0 +1,65 @@
+#!/bin/sh
+# Start Safe Exam Browser for Linux in the hardened kiosk session.
+#
+# Run this from a text console (e.g. Ctrl+Alt+F3), not from inside a desktop.
+# The kiosk compositor takes over the screen, blocks VT switching, only lets
+# Safe Exam Browser connect and exposes no screen capture or input injection.
+#
+#   seb-kiosk <exam .seb file | seb:// | sebs:// link>
+#   seb-kiosk            # reopens the exam you last tried to start
+set -eu
+
+KIOSK=/usr/lib/safe-exam-browser/seb-kiosk
+SESSION=/usr/lib/safe-exam-browser/seb-kiosk-session
+SEB="${SEB_KIOSK_BROWSER:-$(command -v safe-exam-browser || true)}"
+LAST="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/seb-linux-last-resource"
+
+if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+    echo "seb-kiosk must be started from a text console, not inside a desktop session." >&2
+    echo "Press Ctrl+Alt+F3, log in and run seb-kiosk there." >&2
+    exit 1
+fi
+[ -x "$KIOSK" ] || { echo "The kiosk compositor is not installed at $KIOSK." >&2; exit 1; }
+[ -x "$SESSION" ] || { echo "The kiosk session script is not installed at $SESSION." >&2; exit 1; }
+command -v dbus-run-session >/dev/null || { echo "dbus-run-session (dbus) is required." >&2; exit 1; }
+[ -n "$SEB" ] && [ -x "$SEB" ] || { echo "safe-exam-browser was not found." >&2; exit 1; }
+
+resource="${1:-}"
+if [ -z "$resource" ] && [ -r "$LAST" ]; then
+    resource="$(head -n 1 "$LAST")"
+    echo "Opening the exam you last tried to start: $resource"
+fi
+[ -n "$resource" ] || { echo "Usage: seb-kiosk <exam .seb file or link>" >&2; exit 2; }
+
+# Hybrid graphics: drive only the boot display GPU (normally the one wired to
+# the internal screen) and, unless that is an NVIDIA GPU, make clients use the
+# matching Mesa EGL driver. Otherwise e.g. NVIDIA's EGL may render pages on the
+# other GPU, leaving the browser content blank.
+gpu_env=""
+if [ -z "${WLR_DRM_DEVICES:-}" ]; then
+    for card in /sys/class/drm/card[0-9]*; do
+        case "$card" in *-*) continue ;; esac
+        [ "$(cat "$card/device/boot_vga" 2>/dev/null)" = 1 ] || continue
+        gpu_env="WLR_DRM_DEVICES=/dev/dri/${card##*/}"
+        driver="$(basename "$(readlink -f "$card/device/driver")")"
+        mesa=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+        if [ "$driver" != nvidia ] && [ -r "$mesa" ] && [ -z "${__EGL_VENDOR_LIBRARY_FILENAMES:-}" ]; then
+            gpu_env="$gpu_env __EGL_VENDOR_LIBRARY_FILENAMES=$mesa"
+        fi
+        break
+    done
+fi
+
+# Start from a clean environment so nothing can redirect cursors or inject code.
+# shellcheck disable=SC2086 # gpu_env is a list of NAME=value words
+exec env -u LD_PRELOAD -u LD_LIBRARY_PATH -u LD_AUDIT -u GCONV_PATH -u QT_PLUGIN_PATH \
+    -u QT_QPA_PLATFORM_PLUGIN_PATH -u QT_QPA_PLATFORMTHEME -u QT_STYLE_OVERRIDE \
+    -u QML_IMPORT_PATH -u QML2_IMPORT_PATH -u QT_WAYLAND_CLIENT_BUFFER_INTEGRATION \
+    -u QTWEBENGINE_CHROMIUM_FLAGS -u QTWEBENGINE_RESOURCES_PATH -u QTWEBENGINEPROCESS_PATH \
+    -u LIBGL_DRIVERS_PATH -u __EGL_VENDOR_LIBRARY_DIRS -u GBM_BACKENDS_PATH \
+    -u VK_ICD_FILENAMES -u VK_DRIVER_FILES -u VK_ADD_DRIVER_FILES -u VK_LAYER_PATH \
+    -u VK_ADD_LAYER_PATH -u VK_INSTANCE_LAYERS -u VK_LOADER_LAYERS_ENABLE \
+    -u XCURSOR_THEME -u XCURSOR_PATH -u XCURSOR_SIZE \
+    -u DBUS_SESSION_BUS_ADDRESS -u XDG_CURRENT_DESKTOP -u XDG_SESSION_DESKTOP -u PIPEWIRE_REMOTE \
+    QT_QPA_PLATFORM=wayland XDG_CURRENT_DESKTOP=sebkiosk $gpu_env \
+    "$KIOSK" -- dbus-run-session --config-file=/usr/share/safe-exam-browser/kiosk-bus.conf -- "$SESSION" "$SEB" "$resource"

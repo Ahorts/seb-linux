@@ -1,0 +1,23 @@
+#!/bin/sh
+# Runs inside the kiosk compositor, on a private D-Bus session bus created by
+# dbus-run-session (see seb-kiosk). Starts the screen-sharing portal for the
+# exam page's getDisplayMedia() and then Safe Exam Browser.
+#
+# The portal processes are started explicitly with root-owned configuration,
+# so per-user portal configuration cannot add other portals or a custom
+# screen picker command to the kiosk.
+set -eu
+
+[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || { echo "seb-kiosk-session: no private session bus" >&2; exit 1; }
+
+XDPW=/usr/lib/xdg-desktop-portal-wlr
+XDP=/usr/lib/xdg-desktop-portal
+if [ -x "$XDPW" ] && [ -x "$XDP" ]; then
+    "$XDPW" --replace --loglevel=ERROR --config=/usr/share/safe-exam-browser/xdpw.conf &
+    env XDG_CONFIG_HOME=/nonexistent XDG_DATA_HOME=/nonexistent XDG_CONFIG_DIRS=/nonexistent \
+        "$XDP" --replace &
+else
+    echo "seb-kiosk-session: xdg-desktop-portal-wlr is not installed; screen sharing is unavailable." >&2
+fi
+
+exec "$@"

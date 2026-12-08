@@ -483,3 +483,11 @@ install(FILES packaging/linux/safe-exam-browser.metainfo.xml DESTINATION ${CMAKE
 install(FILES assets/icons/safe-exam-browser.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
 install(FILES assets/icons/64x64/safe-exam-browser.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/64x64/apps)
 install(FILES examples/minimal-config.json DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/safe-exam-browser/examples)
+
+# Linux kiosk mode. These paths are fixed (not under CMAKE_INSTALL_PREFIX): SEB
+# and the launcher only trust root-owned files at exactly these locations.
+install(PROGRAMS packaging/linux/seb-kiosk DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(PROGRAMS packaging/linux/seb-kiosk-session DESTINATION /usr/lib/safe-exam-browser)
+install(FILES packaging/linux/kiosk-bus.conf packaging/linux/xdpw.conf DESTINATION /usr/share/safe-exam-browser)
+install(FILES packaging/linux/sebkiosk-portals.conf DESTINATION /usr/share/xdg-desktop-portal)
+install(FILES packaging/linux/seb-wlr.portal DESTINATION /usr/share/xdg-desktop-portal/portals)

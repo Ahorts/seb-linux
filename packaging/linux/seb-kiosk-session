@@ -10,8 +10,12 @@ set -eu
 
 [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || { echo "seb-kiosk-session: no private session bus" >&2; exit 1; }
 
-XDPW=/usr/lib/xdg-desktop-portal-wlr
-XDP=/usr/lib/xdg-desktop-portal
+# Our own build of xdg-desktop-portal-wlr: the kiosk only offers screen capture
+# to this exact binary, and distribution versions may be too old.
+XDPW=/usr/lib/safe-exam-browser/xdg-desktop-portal-wlr
+# The portal frontend lives in /usr/libexec on Debian, Ubuntu and Fedora.
+XDP=/usr/libexec/xdg-desktop-portal
+[ -x "$XDP" ] || XDP=/usr/lib/xdg-desktop-portal
 if [ -x "$XDPW" ] && [ -x "$XDP" ]; then
     "$XDPW" --replace --loglevel=ERROR --config=/usr/share/safe-exam-browser/xdpw.conf &
     env XDG_CONFIG_HOME=/nonexistent XDG_DATA_HOME=/nonexistent XDG_CONFIG_DIRS=/nonexistent \

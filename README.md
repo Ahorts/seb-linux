@@ -28,9 +28,11 @@
 > scripts/install-kiosk.sh
 > ```
 >
-> **Take an exam:** press Ctrl+Alt+F3, log in on the text console and run
-> `seb-kiosk '<exam .seb file or seb(s):// link>'`. Your desktop keeps running
-> behind it. Leave the kiosk with **Ctrl+Alt+Backspace twice** (never SysRq+K).
+> **Take an exam:** open the exam link as usual. If the exam needs kiosk mode,
+> the screen switches to the kiosk on its own console with the exam open, and
+> back to your desktop (still as you left it) when you finish. To leave the
+> kiosk early, press **Ctrl+Alt+Backspace twice** (never SysRq+K).
+> From a text console, `seb-kiosk '<exam .seb file or seb(s):// link>'` works too.
 > `safe-exam-browser --print-keys <exam>` shows the Config Key and Browser Exam Key.
 
 Hey there! This is a community-driven, native Linux version of

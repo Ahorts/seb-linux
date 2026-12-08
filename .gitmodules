@@ -1,0 +1,7 @@
+[submodule "third_party/cage"]
+	path = third_party/cage
+	url = https://github.com/Ahorts/cage.git
+	branch = seb-kiosk
+[submodule "third_party/xdg-desktop-portal-wlr"]
+	path = third_party/xdg-desktop-portal-wlr
+	url = https://github.com/emersion/xdg-desktop-portal-wlr.git

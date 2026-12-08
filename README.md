@@ -4,6 +4,35 @@
 
 # Safe Exam Browser for Linux
 
+> [!IMPORTANT]
+> **This is a fork** of [Jvr2022/seb-linux](https://github.com/Jvr2022/seb-linux)
+> that adds what proctored exams needed and upstream doesn't have yet (see
+> [upstream issue #41](https://github.com/Jvr2022/seb-linux/issues/41)):
+>
+> - **Kiosk mode**, **screen capture prevention** and **cursor verification**, through
+>   [seb-kiosk](https://github.com/Ahorts/cage/tree/seb-kiosk), a hardened
+>   [Cage](https://github.com/cage-kiosk/cage) compositor that runs on its own console
+> - **Camera, microphone and screen sharing** for exam pages (proctoring checks)
+> - fixes for `sebs://` links and regex URL rules
+>
+> It was made so a few students could take a university's proctored exams on
+> Linux. The changes were written with **AI assistance** and tested on real exams'
+> checks, but they have not been audited. Use at your own risk.
+>
+> **Install** (Ubuntu 26.04, Fedora and Arch tested by building; GNOME, KDE or
+> any other desktop):
+>
+> ```sh
+> git clone --recurse-submodules https://github.com/Ahorts/seb-linux.git
+> cd seb-linux
+> scripts/install-kiosk.sh
+> ```
+>
+> **Take an exam:** press Ctrl+Alt+F3, log in on the text console and run
+> `seb-kiosk '<exam .seb file or seb(s):// link>'`. Your desktop keeps running
+> behind it. Leave the kiosk with **Ctrl+Alt+Backspace twice** (never SysRq+K).
+> `safe-exam-browser --print-keys <exam>` shows the Config Key and Browser Exam Key.
+
 Hey there! This is a community-driven, native Linux version of
 Safe Exam Browser. We built it with Qt 6 to give Linux users
 a reliable way to take exams without needing a specific OS.

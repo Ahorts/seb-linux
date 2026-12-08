@@ -3,11 +3,13 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QGuiApplication>
 #include <QStringList>
 #include <QtGui/qguiapplication_platform.h>
 
 #include <cerrno>
+#include <pwd.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -121,6 +123,25 @@ void setKioskWindowCaptureAllowed(bool allowed)
         marker.remove();
     }
     qInfo() << "Kiosk screen capture" << (allowed ? "shows SEB windows" : "leaves SEB windows out (window guard)");
+}
+
+bool startKioskService()
+{
+    // Only from a desktop session; inside the kiosk or on a console there is nothing to start.
+    if (qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") && qEnvironmentVariableIsEmpty("DISPLAY")) return false;
+    if (!QFileInfo::exists(QStringLiteral("/usr/lib/systemd/system/seb-kiosk@.service"))) return false;
+    const passwd *user = getpwuid(getuid());
+    if (!user) return false;
+    // The polkit rule lets local users start their own instance without a password.
+    QProcess systemctl;
+    systemctl.start(QStringLiteral("systemctl"),
+                    {QStringLiteral("start"), QStringLiteral("--no-block"),
+                     QStringLiteral("seb-kiosk@%1.service").arg(QString::fromLocal8Bit(user->pw_name))});
+    if (!systemctl.waitForFinished(120000) || systemctl.exitStatus() != QProcess::NormalExit || systemctl.exitCode() != 0) {
+        qWarning() << "Could not start the kiosk service:" << systemctl.readAllStandardError().trimmed();
+        return false;
+    }
+    return true;
 }
 
 QString kioskLaunchHint()

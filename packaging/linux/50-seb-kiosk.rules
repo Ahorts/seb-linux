@@ -1,0 +1,10 @@
+// Let a user at the machine start the Safe Exam Browser kiosk for themselves
+// (seb-kiosk@<their name>.service) without a password. Nothing else.
+polkit.addRule(function (action, subject) {
+    if (action.id === "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("verb") === "start" &&
+        action.lookup("unit") === "seb-kiosk@" + subject.user + ".service" &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

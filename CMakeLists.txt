@@ -487,7 +487,11 @@ install(FILES examples/minimal-config.json DESTINATION ${CMAKE_INSTALL_DATADIR}/
 # Linux kiosk mode. These paths are fixed (not under CMAKE_INSTALL_PREFIX): SEB
 # and the launcher only trust root-owned files at exactly these locations.
 install(PROGRAMS packaging/linux/seb-kiosk DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(PROGRAMS packaging/linux/seb-kiosk-session DESTINATION /usr/lib/safe-exam-browser)
+install(PROGRAMS packaging/linux/seb-kiosk-session packaging/linux/seb-kiosk-vt DESTINATION /usr/lib/safe-exam-browser)
+# Automatic start from the desktop: a kiosk service on tty9 that users may start for themselves.
+install(FILES packaging/linux/seb-kiosk@.service DESTINATION /usr/lib/systemd/system)
+install(FILES packaging/linux/seb-kiosk.pam DESTINATION /etc/pam.d RENAME seb-kiosk)
+install(FILES packaging/linux/50-seb-kiosk.rules DESTINATION /usr/share/polkit-1/rules.d)
 install(FILES packaging/linux/kiosk-bus.conf packaging/linux/xdpw.conf DESTINATION /usr/share/safe-exam-browser)
 install(FILES packaging/linux/sebkiosk-portals.conf DESTINATION /usr/share/xdg-desktop-portal)
 install(FILES packaging/linux/seb-wlr.portal DESTINATION /usr/share/xdg-desktop-portal/portals)

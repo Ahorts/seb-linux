@@ -79,6 +79,7 @@ sudo install -o root -g root -m 755 "${BUILD}/xdpw/xdg-desktop-portal-wlr" "${LI
 sudo cmake --install "${BUILD}/seb"
 sudo update-desktop-database -q 2>/dev/null || true
 sudo update-mime-database /usr/share/mime 2>/dev/null || true
+sudo systemctl daemon-reload 2>/dev/null || true
 
 cat <<'EOF'
 

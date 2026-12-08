@@ -1,0 +1,6 @@
+# Session of seb-kiosk@.service. systemd never authenticates here; it only
+# opens a logind session on the kiosk console for the user.
+auth     required pam_deny.so
+account  required pam_unix.so
+session  required pam_unix.so
+session  required pam_systemd.so

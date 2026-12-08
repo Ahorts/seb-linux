@@ -37,6 +37,12 @@ KioskVerification verifyKioskEnvironment();
 // outside the kiosk session.
 void setKioskWindowCaptureAllowed(bool allowed);
 
+// Starts the exam in the kiosk on its own console (seb-kiosk@<user>.service),
+// next to the desktop, which it returns to afterwards. Opens the exam this
+// process was started with. Returns false outside a desktop session or if the
+// service is not installed or could not be started.
+bool startKioskService();
+
 // Command a user has to run on a text console to start an exam in kiosk mode.
 QString kioskLaunchHint();
 

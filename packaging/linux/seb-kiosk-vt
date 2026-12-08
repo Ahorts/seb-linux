@@ -1,0 +1,18 @@
+#!/bin/sh
+# Used by seb-kiosk@.service (as root): switch to the kiosk console, and back to
+# the console the user came from when the kiosk exits, even if it failed.
+set -eu
+STATE=/run/seb-kiosk-previous-vt
+case "${1:-}" in
+switch)
+    cat /sys/class/tty/tty0/active > "$STATE"   # e.g. "tty2"
+    chvt "$2" ;;
+restore)
+    [ -r "$STATE" ] || exit 0
+    previous="$(sed 's/^tty//' "$STATE")"
+    rm -f "$STATE"
+    case "$previous" in ''|*[!0-9]*) exit 0 ;; esac
+    chvt "$previous" ;;
+*)
+    echo "usage: seb-kiosk-vt switch <vt> | restore" >&2; exit 2 ;;
+esac

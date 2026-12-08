@@ -122,6 +122,10 @@ bool SecurityService::validateSettings(const seb::settings::AppSettings &setting
     if (kioskRequired) {
         const auto kiosk = verifyKioskEnvironment();
         if (!kiosk.verified) {
+            if (startKioskService())
+                return reject(error, QStringLiteral("The exam opened in the Safe Exam Browser kiosk on its own screen.\n\n"
+                                                    "When you finish, you come back here automatically. To leave the kiosk "
+                                                    "early, press Ctrl+Alt+Backspace twice."));
             QStringList required;
             if (settings.Security.KioskMode != seb::settings::security::KioskMode::None) required << QStringLiteral("kiosk mode");
             if (!settings.Security.AllowWindowCapture) required << QStringLiteral("screen capture prevention");

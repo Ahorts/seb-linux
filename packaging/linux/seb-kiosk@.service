@@ -1,0 +1,25 @@
+# Starts the Safe Exam Browser kiosk for user %i on its own console (tty9),
+# next to the user's desktop, and switches back when the kiosk exits.
+# Started by Safe Exam Browser when an exam needs kiosk mode; the polkit rule
+# 50-seb-kiosk.rules lets local users start only their own instance.
+[Unit]
+Description=Safe Exam Browser kiosk for %i
+After=systemd-user-sessions.service
+Conflicts=getty@tty9.service autovt@tty9.service
+
+[Service]
+Type=simple
+User=%i
+PAMName=seb-kiosk
+TTYPath=/dev/tty9
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty9
+UtmpMode=user
+ExecStartPre=+/usr/lib/safe-exam-browser/seb-kiosk-vt switch 9
+ExecStart=/usr/bin/seb-kiosk
+ExecStopPost=+/usr/lib/safe-exam-browser/seb-kiosk-vt restore
